@@ -28,7 +28,3 @@ An interactive, single-page observability and FinOps dashboard for production LL
 - **Styling:** Tailwind CSS (`3.4.17`) + Inter typography
 - **Visualizations:** Chart.js (`4.4.1`) — dual-axis bar/line trends, doughnut breakdowns, multi-percentile line charts, radar scorecards, and live simulation comparisons
 - **Icons:** Lucide Icons (`0.460.0`)
- with a local static server:
-   ```bash
-   python3 -m http.server 8080
-   ```
