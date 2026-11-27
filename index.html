@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherOps AI — Enterprise GenAI &amp; LLMOps Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">AetherOps AI</h1>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Cluster Healthy
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Enterprise GenAI &amp; LLMOps FinOps Command Center</p>
+        </div>
+      </div>
+
+      <!-- Global Filters & Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-800" role="group" aria-label="Time range">
+          <button type="button" data-range="7D" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md transition">7D</button>
+          <button type="button" data-range="30D" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md transition">30D</button>
+          <button type="button" data-range="90D" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md transition">90D</button>
+        </div>
+
+        <select id="envFilter" aria-label="Environment filter" class="text-xs font-medium rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="all">All Environments</option>
+          <option value="prod">Production</option>
+          <option value="staging">Staging</option>
+        </select>
+
+        <select id="pipelineFilter" aria-label="Pipeline filter" class="text-xs font-medium rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="all">All Pipelines</option>
+          <option value="rag">Customer Support RAG</option>
+          <option value="copilot">Engineering Code Copilot</option>
+          <option value="summarizer">Executive Doc Summarizer</option>
+          <option value="sql">Analytics SQL Agent</option>
+        </select>
+
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export CSV</span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" aria-label="Toggle color theme" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 border-t border-slate-200/60 dark:border-slate-800/60 overflow-x-auto">
+      <button type="button" data-tab="overview" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition flex items-center gap-1.5">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        Overview &amp; Telemetry
+      </button>
+      <button type="button" data-tab="finops" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition flex items-center gap-1.5">
+        <i data-lucide="coins" class="w-4 h-4"></i>
+        Model FinOps &amp; Routing Simulator
+      </button>
+      <button type="button" data-tab="traces" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition flex items-center gap-1.5">
+        <i data-lucide="shield-check" class="w-4 h-4"></i>
+        RAG Quality &amp; Guardrail Alerts
+        <span id="alertBadge" class="ml-1 px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-rose-500/15 text-rose-500">4</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Toast notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-lg border border-slate-700 flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toastMsg">Action completed</span>
+    </div>
+
+    <!-- Executive KPI Strip (Always visible) -->
+    <section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <!-- KPI 1: Spend -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Total API Spend</span>
+          <i data-lucide="dollar-sign" class="w-4 h-4 text-indigo-500"></i>
+        </div>
+        <div id="kpiSpend" class="mt-2 text-2xl font-bold tabular-nums">$0</div>
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span id="kpiSpendDelta" class="font-medium text-emerald-500">-8.4% vs prior</span>
+          <span class="text-slate-400">USD</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Requests -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Inference Requests</span>
+          <i data-lucide="activity" class="w-4 h-4 text-cyan-500"></i>
+        </div>
+        <div id="kpiRequests" class="mt-2 text-2xl font-bold tabular-nums">0</div>
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span id="kpiTokens" class="text-slate-500 dark:text-slate-400 tabular-nums">0B tokens</span>
+          <span class="font-medium text-emerald-500">+14.2%</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: P95 TTFT -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>P95 Latency (TTFT)</span>
+          <i data-lucide="gauge" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div id="kpiLatency" class="mt-2 text-2xl font-bold tabular-nums">0 ms</div>
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span class="text-slate-400">SLA &lt; 800ms</span>
+          <span id="kpiLatencyStatus" class="font-medium text-emerald-500">Within SLA</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Eval Pass Rate -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Eval Pass Rate</span>
+          <i data-lucide="check-square" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <div id="kpiEval" class="mt-2 text-2xl font-bold tabular-nums">0%</div>
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span class="text-slate-400">LLM-as-Judge</span>
+          <span class="font-medium text-emerald-500">+1.8 pts</span>
+        </div>
+      </div>
+
+      <!-- KPI 5: Hallucination Rate -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Hallucination Rate</span>
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+        </div>
+        <div id="kpiHallucination" class="mt-2 text-2xl font-bold tabular-nums">0%</div>
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span class="text-slate-400">Target &lt; 2.0%</span>
+          <span class="font-medium text-emerald-500">-0.4 pts</span>
+        </div>
+      </div>
+
+      <!-- KPI 6: Prompt Cache Hit -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Prompt Cache Hit</span>
+          <i data-lucide="zap" class="w-4 h-4 text-violet-500"></i>
+        </div>
+        <div id="kpiCache" class="mt-2 text-2xl font-bold tabular-nums">0%</div>
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span id="kpiCacheSaved" class="font-medium text-violet-500">$0 saved</span>
+          <span class="text-slate-400">Prefix cache</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: OVERVIEW & TELEMETRY -->
+    <div id="tab-overview" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart 1: Daily Spend & Token Volume -->
+        <div class="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold">Daily Token Volume &amp; API Spend</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Input vs. Output tokens (Millions) alongside daily spend (USD)</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-500 font-medium">Dual-Axis Trend</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="spendVolumeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Spend by Model -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+          <div class="mb-4">
+            <h2 class="text-sm font-semibold">Spend Share by Model</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Multi-provider routing distribution</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="modelShareChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Chart 3: Latency Percentiles -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold">Time-to-First-Token Latency (P50 / P95 / P99)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Milliseconds vs. 800ms production SLA target</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="latencyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 4: Quality & RAG Radar -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold">Evaluation &amp; Safety Scorecard</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Current period vs. baseline target across 5 quality dimensions</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="qualityRadarChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: MODEL FINOPS & ROUTING SIMULATOR -->
+    <div id="tab-finops" class="tab-panel hidden space-y-6">
+      <!-- Interactive Routing Simulator -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-base font-semibold">What-If Model Routing &amp; Caching Simulator</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Model the cost, latency, and quality impact of routing simple queries to fast-tier models and increasing prompt cache hits</p>
+          </div>
+          <button id="resetSimBtn" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Reset Defaults
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Sliders -->
+          <div class="lg:col-span-5 space-y-5">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1.5">
+                <span>Fast-Tier Traffic Share (Flash / Luna / Haiku)</span>
+                <span id="simFastVal" class="text-indigo-500 font-semibold tabular-nums">65%</span>
+              </div>
+              <input id="simFastRange" type="range" min="10" max="95" value="65" class="w-full accent-indigo-500 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+                <span>10% (Frontier-Heavy)</span>
+                <span>95% (Cost-Optimized)</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1.5">
+                <span>Target Prompt Cache Hit Rate</span>
+                <span id="simCacheVal" class="text-violet-500 font-semibold tabular-nums">55%</span>
+              </div>
+              <input id="simCacheRange" type="range" min="0" max="85" value="55" class="w-full accent-violet-500 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+                <span>0% (No Cache)</span>
+                <span>85% (Aggressive Prefix Cache)</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1.5">
+                <span>Monthly Inference Volume</span>
+                <span id="simVolVal" class="text-cyan-500 font-semibold tabular-nums">2.5M reqs</span>
+              </div>
+              <input id="simVolRange" type="range" min="0.5" max="10" step="0.5" value="2.5" class="w-full accent-cyan-500 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+                <span>0.5M / mo</span>
+                <span>10.0M / mo</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulated Output Cards -->
+          <div class="lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Projected Monthly Cost</div>
+              <div id="simProjCost" class="text-xl font-bold tabular-nums mt-0.5">$0</div>
+              <div id="simSavingsText" class="text-xs font-medium text-emerald-500 mt-0.5">Saves $0/mo (0%)</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Blended Quality &amp; Latency</div>
+              <div class="flex items-baseline gap-2 mt-0.5">
+                <span id="simEvalScore" class="text-xl font-bold tabular-nums">0%</span>
+                <span class="text-xs text-slate-400">eval</span>
+              </div>
+              <div id="simLatency" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">0 ms P95 TTFT</div>
+            </div>
+          </div>
+
+          <!-- Comparison Chart -->
+          <div class="lg:col-span-4">
+            <div class="relative h-60">
+              <canvas id="simChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real Nov 2026 Model Pricing & Telemetry Table -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-base font-semibold">Production Model Registry &amp; Unit Economics (Nov 2026 Rates)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Standard API pricing per 1M tokens paired with observed cluster latency and eval scores</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">
+                <th class="py-3 pr-4 font-semibold">Model</th>
+                <th class="py-3 px-3 font-semibold">Provider</th>
+                <th class="py-3 px-3 font-semibold text-right">Input / 1M</th>
+                <th class="py-3 px-3 font-semibold text-right">Output / 1M</th>
+                <th class="py-3 px-3 font-semibold text-right">Cache Hit</th>
+                <th class="py-3 px-3 font-semibold text-right">P95 TTFT</th>
+                <th class="py-3 px-3 font-semibold text-right">Eval Score</th>
+                <th class="py-3 pl-3 font-semibold text-right">Period Spend</th>
+              </tr>
+            </thead>
+            <tbody id="modelTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: RAG QUALITY & GUARDRAIL ALERTS -->
+    <div id="tab-traces" class="tab-panel hidden space-y-6">
+      <!-- Pipeline Health & SLA Table -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold">AI Pipeline Health &amp; SLA Matrix</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Click column headers to sort or search by pipeline name</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="pipelineSearch" type="text" placeholder="Search pipelines..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">
+                <th class="py-3 pr-4 font-semibold cursor-pointer hover:text-indigo-500 sort-th" data-sort="name">Pipeline</th>
+                <th class="py-3 px-3 font-semibold text-right cursor-pointer hover:text-indigo-500 sort-th" data-sort="requests">Requests</th>
+                <th class="py-3 px-3 font-semibold text-right cursor-pointer hover:text-indigo-500 sort-th" data-sort="spend">Spend</th>
+                <th class="py-3 px-3 font-semibold text-right cursor-pointer hover:text-indigo-500 sort-th" data-sort="latency">P95 TTFT</th>
+                <th class="py-3 px-3 font-semibold text-right cursor-pointer hover:text-indigo-500 sort-th" data-sort="eval">Eval Pass</th>
+                <th class="py-3 px-3 font-semibold text-right cursor-pointer hover:text-indigo-500 sort-th" data-sort="hallucination">Hallucination</th>
+                <th class="py-3 pl-3 font-semibold text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="pipelineTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Guardrail & Eval Alerts Feed -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold">Guardrail &amp; Evaluation Anomaly Feed</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Real-time drift, PII redaction, and latency SLA notifications</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-sev="all" class="sev-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">All</button>
+            <button type="button" data-sev="critical" class="sev-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Critical</button>
+            <button type="button" data-sev="warning" class="sev-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Warning</button>
+            <button type="button" data-sev="info" class="sev-btn px-2.5 py-1 rounded-lg text-xs font-medium transition">Info</button>
+          </div>
+        </div>
+        <div id="alertsList" class="space-y-3"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ---------- GROUNDED DATA & STATE ----------
+    const MODELS = [
+      { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', provider: 'Google', tier: 'fast', inputCost: 0.75, outputCost: 3.75, cacheHit: 53.6, latency: 310, eval: 92.4, share: 0.28, color: '#6366f1' },
+      { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'Google', tier: 'frontier', inputCost: 1.25, outputCost: 10.00, cacheHit: 42.0, latency: 740, eval: 96.8, share: 0.18, color: '#06b6d4' },
+      { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', provider: 'Google', tier: 'fast', inputCost: 0.25, outputCost: 1.50, cacheHit: 61.0, latency: 190, eval: 88.5, share: 0.11, color: '#8b5cf6' },
+      { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', provider: 'OpenAI', tier: 'frontier', inputCost: 2.00, outputCost: 10.00, cacheHit: 48.0, latency: 680, eval: 96.1, share: 0.16, color: '#10b981' },
+      { id: 'gpt-6-luna', name: 'GPT-6 Luna', provider: 'OpenAI', tier: 'fast', inputCost: 0.10, outputCost: 0.50, cacheHit: 58.0, latency: 220, eval: 87.9, share: 0.08, color: '#3b82f6' },
+      { id: 'claude-sonnet-5.5', name: 'Claude Sonnet 5.5', provider: 'Anthropic', tier: 'frontier', inputCost: 2.00, outputCost: 10.00, cacheHit: 45.0, latency: 710, eval: 96.5, share: 0.13, color: '#f59e0b' },
+      { id: 'claude-haiku-5.5', name: 'Claude Haiku 5.5', provider: 'Anthropic', tier: 'fast', inputCost: 0.10, outputCost: 0.50, cacheHit: 55.0, latency: 240, eval: 89.2, share: 0.06, color: '#ec4899' }
+    ];
+
+    const PIPELINES = [
+      { id: 'rag', name: 'Customer Support RAG', baseReq: 1120000, baseSpend: 6840, latency: 410, eval: 94.6, hallucination: 1.4, cacheHit: 56.2, status: 'Optimal' },
+      { id: 'copilot', name: 'Engineering Code Copilot', baseReq: 740000, baseSpend: 8120, latency: 620, eval: 95.8, hallucination: 1.1, cacheHit: 48.4, status: 'Optimal' },
+      { id: 'summarizer', name: 'Executive Doc Summarizer', baseReq: 410000, baseSpend: 3950, latency: 540, eval: 93.1, hallucination: 1.8, cacheHit: 51.0, status: 'Optimal' },
+      { id: 'sql', name: 'Analytics SQL Agent', baseReq: 230000, baseSpend: 2890, latency: 835, eval: 89.4, hallucination: 2.6, cacheHit: 39.5, status: 'Watch' }
+    ];
+
+    const INITIAL_ALERTS = [
+      { id: 'al-1', severity: 'critical', pipeline: 'Analytics SQL Agent', title: 'P95 TTFT exceeded 800ms SLA (835ms)', detail: 'Complex multi-join schema prompts triggered frontier fallback on 34% of queries.', time: '14 mins ago', resolved: false },
+      { id: 'al-2', severity: 'warning', pipeline: 'Analytics SQL Agent', title: 'Hallucination rate drifted to 2.6%', detail: 'Missing table-description embeddings for Q4 finance schema caused invalid column references.', time: '1 hr ago', resolved: false },
+      { id: 'al-3', severity: 'warning', pipeline: 'Customer Support RAG', title: 'Prompt cache hit rate dipped 4.2%', detail: 'System prompt template update invalidated warm prefix cache across 3 pods.', time: '3 hrs ago', resolved: false },
+      { id: 'al-4', severity: 'info', pipeline: 'Engineering Code Copilot', title: 'PII Guardrail redacted 18 API keys', detail: 'Automated pre-inference scanner masked credentials before external LLM dispatch.', time: '5 hrs ago', resolved: false }
+    ];
+
+    const state = {
+      range: '30D',
+      env: 'all',
+      pipeline: 'all',
+      tab: 'overview',
+      sevFilter: 'all',
+      search: '',
+      sortKey: 'spend',
+      sortDir: 'desc',
+      alerts: INITIAL_ALERTS.map(a => ({ ...a })),
+      sim: { fastPct: 65, cachePct: 55, volM: 2.5 }
+    };
+
+    const charts = {};
+
+    // ---------- HELPERS ----------
+    function getMultipliers() {
+      const rangeMult = state.range === '7D' ? 0.24 : state.range === '90D' ? 2.9 : 1.0;
+      const envMult = state.env === 'prod' ? 0.86 : state.env === 'staging' ? 0.14 : 1.0;
+      return { rangeMult, envMult, combined: rangeMult * envMult };
+    }
+
+    function getFilteredPipelines() {
+      return state.pipeline === 'all' ? PIPELINES : PIPELINES.filter(p => p.id === state.pipeline);
+    }
+
+    function fmtMoney(n) {
+      return '$' + Math.round(n).toLocaleString('en-US');
+    }
+
+    function fmtNum(n) {
+      if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+      return Math.round(n).toString();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function isDark() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function chartColors() {
+      const dark = isDark();
+      return {
+        text: dark ? '#94a3b8' : '#475569',
+        grid: dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)'
+      };
+    }
+
+    // ---------- RENDER KPIs ----------
+    function renderKPIs() {
+      const { combined } = getMultipliers();
+      const pipes = getFilteredPipelines();
+      const totalReq = pipes.reduce((s, p) => s + p.baseReq * combined, 0);
+      const totalSpend = pipes.reduce((s, p) => s + p.baseSpend * combined, 0);
+      const totalTokensB = (totalReq * 1850) / 1e9;
+
+      const avgLatency = pipes.reduce((s, p) => s + p.latency * p.baseReq, 0) / Math.max(1, pipes.reduce((s, p) => s + p.baseReq, 0));
+      const adjLatency = state.env === 'staging' ? avgLatency * 1.08 : avgLatency;
+      const avgEval = pipes.reduce((s, p) => s + p.eval * p.baseReq, 0) / Math.max(1, pipes.reduce((s, p) => s + p.baseReq, 0));
+      const avgHalluc = pipes.reduce((s, p) => s + p.hallucination * p.baseReq, 0) / Math.max(1, pipes.reduce((s, p) => s + p.baseReq, 0));
+      const avgCache = pipes.reduce((s, p) => s + p.cacheHit * p.baseReq, 0) / Math.max(1, pipes.reduce((s, p) => s + p.baseReq, 0));
+      const cacheSaved = totalSpend * (avgCache / 100) * 0.48;
+
+      document.getElementById('kpiSpend').textContent = fmtMoney(totalSpend);
+      document.getElementById('kpiRequests').textContent = fmtNum(totalReq);
+      document.getElementById('kpiTokens').textContent = totalTokensB.toFixed(2) + 'B tokens';
+      document.getElementById('kpiLatency').textContent = Math.round(adjLatency) + ' ms';
+
+      const latStatus = document.getElementById('kpiLatencyStatus');
+      if (adjLatency > 800) {
+        latStatus.textContent = 'Above SLA';
+        latStatus.className = 'font-medium text-rose-500';
+      } else {
+        latStatus.textContent = 'Within SLA';
+        latStatus.className = 'font-medium text-emerald-500';
+      }
+
+      document.getElementById('kpiEval').textContent = avgEval.toFixed(1) + '%';
+      document.getElementById('kpiHallucination').textContent = avgHalluc.toFixed(2) + '%';
+      document.getElementById('kpiCache').textContent = avgCache.toFixed(1) + '%';
+      document.getElementById('kpiCacheSaved').textContent = fmtMoney(cacheSaved) + ' saved';
+    }
+
+    // ---------- RENDER CHARTS ----------
+    function renderOverviewCharts() {
+      const { combined } = getMultipliers();
+      const pipes = getFilteredPipelines();
+      const pipeRatio = pipes.reduce((s, p) => s + p.baseSpend, 0) / PIPELINES.reduce((s, p) => s + p.baseSpend, 0);
+      const scale = combined * pipeRatio;
+      const c = chartColors();
+
+      const daysCount = state.range === '7D' ? 7 : state.range === '90D' ? 12 : 10;
+      const labels = Array.from({ length: daysCount }, (_, i) =>
+        state.range === '90D' ? `Wk ${i + 1}` : `Nov ${27 - (daysCount - 1 - i)}`
+      );
+
+      const inputTokens = labels.map((_, i) => Math.round((115 + Math.sin(i * 0.8) * 18 + i * 3.5) * scale));
+      const outputTokens = labels.map((_, i) => Math.round((38 + Math.cos(i * 0.7) * 6 + i * 1.2) * scale));
+      const dailySpend = labels.map((_, i) => Math.round((680 + Math.sin(i * 0.9) * 85 + i * 14) * scale));
+
+      if (charts.spendVolume) charts.spendVolume.destroy();
+      charts.spendVolume = new Chart(document.getElementById('spendVolumeChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Input Tokens (M)', data: inputTokens, backgroundColor: 'rgba(99, 102, 241, 0.75)', borderRadius: 4, yAxisID: 'y' },
+            { label: 'Output Tokens (M)', data: outputTokens, backgroundColor: 'rgba(6, 182, 212, 0.75)', borderRadius: 4, yAxisID: 'y' },
+            { label: 'Spend ($ USD)', data: dailySpend, type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35, pointRadius: 3, borderWidth: 2, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: c.text, font: { size: 11 } }, grid: { display: false } },
+            y: { position: 'left', ticks: { color: c.text, font: { size: 11 } }, grid: { color: c.grid }, title: { display: true, text: 'Tokens (M)', color: c.text, font: { size: 11 } } },
+            y1: { position: 'right', ticks: { color: c.text, font: { size: 11 }, callback: v => '$' + v }, grid: { display: false }, title: { display: true, text: 'Spend ($)', color: c.text, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Model Share Doughnut
+      const totalSpend = pipes.reduce((s, p) => s + p.baseSpend * combined, 0);
+      if (charts.modelShare) charts.modelShare.destroy();
+      charts.modelShare = new Chart(document.getElementById('modelShareChart'), {
+        type: 'doughnut',
+        data: {
+          labels: MODELS.map(m => m.name),
+          datasets: [{
+            data: MODELS.map(m => Math.round(totalSpend * m.share)),
+            backgroundColor: MODELS.map(m => m.color),
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: c.text, boxWidth: 10, padding: 10, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Latency Chart
+      const baseLat = pipes.reduce((s, p) => s + p.latency * p.baseReq, 0) / Math.max(1, pipes.reduce((s, p) => s + p.baseReq, 0));
+      const p50 = labels.map((_, i) => Math.round(baseLat * 0.48 + Math.sin(i) * 18));
+      const p95 = labels.map((_, i) => Math.round(baseLat + Math.cos(i * 0.8) * 35));
+      const p99 = labels.map((_, i) => Math.round(baseLat * 1.42 + Math.sin(i * 1.1) * 55));
+
+      if (charts.latency) charts.latency.destroy();
+      charts.latency = new Chart(document.getElementById('latencyChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'P50 TTFT (ms)', data: p50, borderColor: '#10b981', tension: 0.35, pointRadius: 2, borderWidth: 2 },
+            { label: 'P95 TTFT (ms)', data: p95, borderColor: '#6366f1', tension: 0.35, pointRadius: 2, borderWidth: 2 },
+            { label: 'P99 TTFT (ms)', data: p99, borderColor: '#f43f5e', tension: 0.35, pointRadius: 2, borderWidth: 2 },
+            { label: 'SLA Target (800ms)', data: labels.map(() => 800), borderColor: '#94a3b8', borderDash: [5, 5], pointRadius: 0, borderWidth: 1.5 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: c.text, font: { size: 11 } }, grid: { display: false } },
+            y: { ticks: { color: c.text, font: { size: 11 } }, grid: { color: c.grid } }
+          }
+        }
+      });
+
+      // Quality Radar
+      const avgEval = pipes.reduce((s, p) => s + p.eval, 0) / pipes.length;
+      if (charts.radar) charts.radar.destroy();
+      charts.radar = new Chart(document.getElementById('qualityRadarChart'), {
+        type: 'radar',
+        data: {
+          labels: ['Groundedness', 'Context Recall', 'Answer Relevance', 'Safety Pass', 'JSON Format'],
+          datasets: [
+            {
+              label: 'Current Cluster',
+              data: [avgEval, avgEval - 2.1, avgEval + 1.2, 99.1, 97.4],
+              backgroundColor: 'rgba(99, 102, 241, 0.22)',
+              borderColor: '#6366f1',
+              pointBackgroundColor: '#6366f1',
+              borderWidth: 2
+            },
+            {
+              label: 'Baseline Target',
+              data: [90, 88, 91, 98, 95],
+              backgroundColor: 'rgba(148, 163, 184, 0.12)',
+              borderColor: '#94a3b8',
+              borderDash: [4, 4],
+              pointRadius: 2,
+              borderWidth: 1.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            r: {
+              min: 80,
+              max: 100,
+              ticks: { color: c.text, backdropColor: 'transparent', font: { size: 10 } },
+              pointLabels: { color: c.text, font: { size: 11 } },
+              grid: { color: c.grid },
+              angleLines: { color: c.grid }
+            }
+          }
+        }
+      });
+    }
+
+    // ---------- FINOPS SIMULATOR & MODEL TABLE ----------
+    function renderFinOps() {
+      const { combined } = getMultipliers();
+      const pipes = getFilteredPipelines();
+      const totalSpend = pipes.reduce((s, p) => s + p.baseSpend * combined, 0);
+
+      // Model Table
+      const tbody = document.getElementById('modelTableBody');
+      tbody.innerHTML = MODELS.map(m => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-3 pr-4 font-medium flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${m.color}"></span>
+            <span>${m.name}</span>
+          </td>
+          <td class="py-3 px-3 text-slate-500 dark:text-slate-400">${m.provider}</td>
+          <td class="py-3 px-3 text-right">$${m.inputCost.toFixed(2)}</td>
+          <td class="py-3 px-3 text-right">$${m.outputCost.toFixed(2)}</td>
+          <td class="py-3 px-3 text-right">${m.cacheHit.toFixed(1)}%</td>
+          <td class="py-3 px-3 text-right">${m.latency} ms</td>
+          <td class="py-3 px-3 text-right font-medium text-emerald-500">${m.eval.toFixed(1)}%</td>
+          <td class="py-3 pl-3 text-right font-semibold">${fmtMoney(totalSpend * m.share)}</td>
+        </tr>
+      `).join('');
+
+      // Simulator math (1,400 input + 450 output tokens avg per request)
+      const fastFrac = state.sim.fastPct / 100;
+      const cacheFrac = state.sim.cachePct / 100;
+      const reqs = state.sim.volM * 1e6;
+
+      // Baseline: 100% frontier avg ($1.75 in / $10.00 out), 20% cache hit
+      const baseInputRate = 1.75 * (1 - 0.20 * 0.75);
+      const baseOutputRate = 10.00;
+      const baseCost = (reqs / 1e6) * (1.4 * baseInputRate + 0.45 * baseOutputRate);
+
+      // Simulated: blend fast ($0.45 in / $2.10 out) vs frontier ($1.75 in / $10.00 out)
+      const blendIn = fastFrac * 0.45 + (1 - fastFrac) * 1.75;
+      const blendOut = fastFrac * 2.10 + (1 - fastFrac) * 10.00;
+      const effIn = blendIn * (1 - cacheFrac * 0.80);
+      const projCost = (reqs / 1e6) * (1.4 * effIn + 0.45 * blendOut);
+
+      const savings = Math.max(0, baseCost - projCost);
+      const savingsPct = baseCost > 0 ? (savings / baseCost) * 100 : 0;
+      const blendedEval = fastFrac * 90.2 + (1 - fastFrac) * 96.5;
+      const blendedLat = fastFrac * 255 + (1 - fastFrac) * 710;
+
+      document.getElementById('simFastVal').textContent = state.sim.fastPct + '%';
+      document.getElementById('simCacheVal').textContent = state.sim.cachePct + '%';
+      document.getElementById('simVolVal').textContent = state.sim.volM.toFixed(1) + 'M reqs';
+      document.getElementById('simProjCost').textContent = fmtMoney(projCost);
+      document.getElementById('simSavingsText').textContent = `Saves ${fmtMoney(savings)}/mo (${savingsPct.toFixed(1)}%)`;
+      document.getElementById('simEvalScore').textContent = blendedEval.toFixed(1) + '%';
+      document.getElementById('simLatency').textContent = Math.round(blendedLat) + ' ms P95 TTFT';
+
+      const c = chartColors();
+      if (charts.sim) charts.sim.destroy();
+      charts.sim = new Chart(document.getElementById('simChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Frontier Baseline', 'Optimized Routing'],
+          datasets: [{
+            label: 'Monthly Spend ($ USD)',
+            data: [Math.round(baseCost), Math.round(projCost)],
+            backgroundColor: ['#64748b', '#6366f1'],
+            borderRadius: 8,
+            barThickness: 44
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: c.text, font: { size: 11 } }, grid: { display: false } },
+            y: { ticks: { color: c.text, font: { size: 11 }, callback: v => '$' + v.toLocaleString() }, grid: { color: c.grid } }
+          }
+        }
+      });
+    }
+
+    // ---------- PIPELINE TABLE & ALERTS ----------
+    function renderTraces() {
+      const { combined } = getMultipliers();
+      let list = getFilteredPipelines().map(p => ({
+        ...p,
+        requests: Math.round(p.baseReq * combined),
+        spend: Math.round(p.baseSpend * combined)
+      }));
+
+      if (state.search.trim()) {
+        const q = state.search.trim().toLowerCase();
+        list = list.filter(p => p.name.toLowerCase().includes(q));
+      }
+
+      list.sort((a, b) => {
+        const av = a[state.sortKey];
+        const bv = b[state.sortKey];
+        if (typeof av === 'string') return state.sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+        return state.sortDir === 'asc' ? av - bv : bv - av;
+      });
+
+      const tbody = document.getElementById('pipelineTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No pipelines match your search.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.map(p => {
+          const badge = p.status === 'Optimal'
+            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+            : 'bg-amber-500/10 text-amber-500 border-amber-500/20';
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+              <td class="py-3 pr-4 font-medium">${p.name}</td>
+              <td class="py-3 px-3 text-right">${fmtNum(p.requests)}</td>
+              <td class="py-3 px-3 text-right font-semibold">${fmtMoney(p.spend)}</td>
+              <td class="py-3 px-3 text-right ${p.latency > 800 ? 'text-rose-500 font-semibold' : ''}">${p.latency} ms</td>
+              <td class="py-3 px-3 text-right">${p.eval.toFixed(1)}%</td>
+              <td class="py-3 px-3 text-right ${p.hallucination > 2 ? 'text-amber-500 font-semibold' : ''}">${p.hallucination.toFixed(1)}%</td>
+              <td class="py-3 pl-3 text-right">
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium border ${badge}">${p.status}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Alerts
+      const activeCount = state.alerts.filter(a => !a.resolved).length;
+      const badge = document.getElementById('alertBadge');
+      badge.textContent = activeCount;
+      badge.classList.toggle('hidden', activeCount === 0);
+
+      document.querySelectorAll('.sev-btn').forEach(btn => {
+        const active = btn.dataset.sev === state.sevFilter;
+        btn.className = active
+          ? 'sev-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-600 text-white transition'
+          : 'sev-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+      });
+
+      const filteredAlerts = state.alerts.filter(a => state.sevFilter === 'all' || a.severity === state.sevFilter);
+      const alertsEl = document.getElementById('alertsList');
+      alertsEl.innerHTML = filteredAlerts.map(a => {
+        const sevStyles = a.severity === 'critical'
+          ? 'bg-rose-500/10 text-rose-500 border-rose-500/20'
+          : a.severity === 'warning'
+            ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+            : 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20';
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-start justify-between gap-3 ${a.resolved ? 'opacity-55' : ''}">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase border ${sevStyles}">${a.severity}</span>
+                <span class="text-xs font-medium text-indigo-500">${a.pipeline}</span>
+                <span class="text-xs text-slate-400">&bull; ${a.time}</span>
+              </div>
+              <div class="text-sm font-semibold ${a.resolved ? 'line-through' : ''}">${a.title}</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${a.detail}</p>
+            </div>
+            <button type="button" data-alert-id="${a.id}" class="resolve-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              ${a.resolved ? 'Reopen' : 'Acknowledge'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.resolve-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.alerts.find(x => x.id === btn.dataset.alertId);
+          if (item) {
+            item.resolved = !item.resolved;
+            renderTraces();
+            showToast(item.resolved ? 'Alert acknowledged' : 'Alert reopened');
+          }
+        });
+      });
+    }
+
+    // ---------- UI STATE SYNC ----------
+    function syncUI() {
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        const active = btn.dataset.range === state.range;
+        btn.className = active
+          ? 'range-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm transition'
+          : 'range-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition';
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.className = active
+          ? 'tab-btn px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition flex items-center gap-1.5'
+          : 'tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5';
+      });
+
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== 'tab-' + state.tab);
+      });
+
+      renderKPIs();
+      if (state.tab === 'overview') renderOverviewCharts();
+      if (state.tab === 'finops') renderFinOps();
+      if (state.tab === 'traces') renderTraces();
+    }
+
+    // ---------- EVENT LISTENERS ----------
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.range = btn.dataset.range;
+        syncUI();
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        syncUI();
+      });
+    });
+
+    document.getElementById('envFilter').addEventListener('change', e => {
+      state.env = e.target.value;
+      syncUI();
+    });
+
+    document.getElementById('pipelineFilter').addEventListener('change', e => {
+      state.pipeline = e.target.value;
+      syncUI();
+    });
+
+    document.getElementById('simFastRange').addEventListener('input', e => {
+      state.sim.fastPct = Number(e.target.value);
+      renderFinOps();
+    });
+
+    document.getElementById('simCacheRange').addEventListener('input', e => {
+      state.sim.cachePct = Number(e.target.value);
+      renderFinOps();
+    });
+
+    document.getElementById('simVolRange').addEventListener('input', e => {
+      state.sim.volM = Number(e.target.value);
+      renderFinOps();
+    });
+
+    document.getElementById('resetSimBtn').addEventListener('click', () => {
+      state.sim = { fastPct: 65, cachePct: 55, volM: 2.5 };
+      document.getElementById('simFastRange').value = 65;
+      document.getElementById('simCacheRange').value = 55;
+      document.getElementById('simVolRange').value = 2.5;
+      renderFinOps();
+      showToast('Simulator reset to defaults');
+    });
+
+    document.getElementById('pipelineSearch').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderTraces();
+    });
+
+    document.querySelectorAll('.sort-th').forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.dataset.sort;
+        if (state.sortKey === k) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortKey = k;
+          state.sortDir = 'desc';
+        }
+        renderTraces();
+      });
+    });
+
+    document.querySelectorAll('.sev-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.sevFilter = btn.dataset.sev;
+        renderTraces();
+      });
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const { combined } = getMultipliers();
+      const rows = [['Pipeline', 'Environment', 'Range', 'Requests', 'Spend_USD', 'P95_TTFT_ms', 'Eval_Pass_Pct', 'Hallucination_Pct', 'Status']];
+      getFilteredPipelines().forEach(p => {
+        rows.push([
+          p.name,
+          state.env,
+          state.range,
+          Math.round(p.baseReq * combined),
+          Math.round(p.baseSpend * combined),
+          p.latency,
+          p.eval,
+          p.hallucination,
+          p.status
+        ]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `llmops_metrics_${state.range}_${state.env}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported filtered metrics CSV');
+    });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      try { localStorage.setItem('aetherops_theme', html.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
+      const icon = document.getElementById('themeIcon');
+      icon.setAttribute('data-lucide', html.classList.contains('dark') ? 'sun' : 'moon');
+      if (window.lucide) lucide.createIcons();
+      syncUI();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const saved = localStorage.getItem('aetherops_theme');
+        if (saved === 'light') document.documentElement.classList.remove('dark');
+      } catch (e) {}
+      if (window.lucide) lucide.createIcons();
+      syncUI();
+    });
+  </script>
+</body>
+</html>
