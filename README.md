@@ -4,7 +4,7 @@ An interactive, single-page observability and FinOps dashboard for production LL
 
 ## Live Demo
 
-- **Hosted App:** `https://<your-username>.github.io/<your-repo-name>/`
+- **Hosted App:** `https://enterprise-llmops-finops-dashboard.vercel.app/`
 
 ## Key Capabilities
 
@@ -28,17 +28,7 @@ An interactive, single-page observability and FinOps dashboard for production LL
 - **Styling:** Tailwind CSS (`3.4.17`) + Inter typography
 - **Visualizations:** Chart.js (`4.4.1`) — dual-axis bar/line trends, doughnut breakdowns, multi-percentile line charts, radar scorecards, and live simulation comparisons
 - **Icons:** Lucide Icons (`0.460.0`)
-
-## Running Locally
-
-Because the dashboard is a self-contained static file with zero build dependencies:
-
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/](https://github.com/)<your-username>/<your-repo-name>.git
-   cd <your-repo-name>
-   ```
-2. Open `index.html` directly in any modern browser, or serve it with a local static server:
+ with a local static server:
    ```bash
    python3 -m http.server 8080
    ```
